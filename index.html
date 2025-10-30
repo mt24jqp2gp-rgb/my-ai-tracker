@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Трекер обучения: Создание Telegram-ботов с GPT</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Arial, sans-serif;
+            background-color: #FCFCFC;
+            color: #2C2C2C;
+            padding: 40px 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            padding: 40px;
+            border-radius: 12px;
+            box-shadow: 0 2px 20px rgba(0, 0, 0, 0.08);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 3px solid #D6AF68;
+            padding-bottom: 25px;
+        }
+
+        .main-title {
+            font-size: 28px;
+            font-weight: 600;
+            color: #5E6066;
+            margin-bottom: 12px;
+            letter-spacing: -0.5px;
+        }
+
+        .motivation {
+            font-size: 16px;
+            color: #7A7A7A;
+            font-style: italic;
+            margin-top: 10px;
+        }
+
+        .progress-overview {
+            background: linear-gradient(135deg, #F5F5F5 0%, #FCFCFC 100%);
+            padding: 20px 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+            border: 2px solid #CBBDAF;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .progress-stats {
+            display: flex;
+            gap: 30px;
+            align-items: center;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #D6AF68;
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            color: #7A7A7A;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 5px;
+        }
+
+        .overall-progress {
+            flex: 1;
+            min-width: 300px;
+        }
+
+        .progress-bar-container {
+            background: #E8E8E8;
+            height: 30px;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #D6AF68 0%, #C99F58 100%);
+            transition: width 0.5s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 12px;
+        }
+
+        .progress-text {
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+        }
+
+        .week-section {
+            margin-bottom: 40px;
+        }
+
+        .week-header {
+            background: linear-gradient(135deg, #5E6066 0%, #4A4D52 100%);
+            color: white;
+            padding: 15px 25px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .week-number {
+            font-size: 24px;
+            font-weight: 700;
+            color: #D6AF68;
+        }
+
+        .week-title {
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .week-progress {
+            margin-left: auto;
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .tasks-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            margin-bottom: 20px;
+        }
+
+        .tasks-table thead {
+            background: #F5F5F5;
+        }
+
+        .tasks-table th {
+            padding: 12px 15px;
+            text-align: left;
+            font-size: 12px;
+            font-weight: 600;
+            color: #5E6066;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 2px solid #D6AF68;
+        }
+
+        .tasks-table th:first-child {
+            border-top-left-radius: 8px;
+            width: 80px;
+        }
+
+        .tasks-table th:last-child {
+            border-top-right-radius: 8px;
+        }
+
+        .tasks-table th:nth-child(2) {
+            width: 40%;
+        }
+
+        .tasks-table th:nth-child(3) {
+            width: 80px;
+            text-align: center;
+        }
+
+        .tasks-table th:nth-child(4) {
+            width: 100px;
+        }
+
+        .tasks-table tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        .tasks-table tbody tr:hover {
+            background: rgba(203, 189, 175, 0.1);
+        }
+
+        .tasks-table td {
+            padding: 15px;
+            border-bottom: 1px solid #F0F0F0;
+        }
+
+        .day-cell {
+            font-weight: 600;
+            color: #5E6066;
+            font-size: 14px;
+        }
+
+        .task-cell {
+            font-size: 14px;
+            color: #2C2C2C;
+        }
+
+        .checkbox-cell {
+            text-align: center;
+        }
+
+        .custom-checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: #D6AF68;
+            transform: scale(1.2);
+        }
+
+        .progress-cell {
+            font-size: 12px;
+            color: #7A7A7A;
+        }
+
+        .task-completed {
+            opacity: 0.6;
+        }
+
+        .task-completed .task-cell {
+            text-decoration: line-through;
+            color: #999;
+        }
+
+        .notes-cell textarea {
+            width: 100%;
+            min-height: 40px;
+            padding: 8px;
+            border: 1px solid #E0E0E0;
+            border-radius: 6px;
+            font-family: inherit;
+            font-size: 13px;
+            resize: vertical;
+            transition: border-color 0.2s ease;
+        }
+
+        .notes-cell textarea:focus {
+            outline: none;
+            border-color: #D6AF68;
+            box-shadow: 0 0 0 3px rgba(214, 175, 104, 0.1);
+        }
+
+        .summary-section {
+            margin-top: 50px;
+            padding-top: 30px;
+            border-top: 3px solid #D6AF68;
+        }
+
+        .summary-block {
+            background: linear-gradient(135deg, #F9F9F9 0%, #FCFCFC 100%);
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            border: 2px solid #CBBDAF;
+        }
+
+        .summary-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #5E6066;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .summary-textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 15px;
+            border: 1px solid #E0E0E0;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+            transition: border-color 0.2s ease;
+        }
+
+        .summary-textarea:focus {
+            outline: none;
+            border-color: #D6AF68;
+            box-shadow: 0 0 0 3px rgba(214, 175, 104, 0.1);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #E0E0E0;
+            color: #7A7A7A;
+            font-size: 13px;
+        }
+
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+
+            .container {
+                box-shadow: none;
+                padding: 20px;
+            }
+
+            .tasks-table tbody tr:hover {
+                background: transparent;
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .container {
+                padding: 30px 20px;
+            }
+
+            .main-title {
+                font-size: 24px;
+            }
+
+            .progress-stats {
+                gap: 20px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 20px 10px;
+            }
+
+            .container {
+                padding: 20px 15px;
+            }
+
+            .main-title {
+                font-size: 20px;
+            }
+
+            .progress-overview {
+                flex-direction: column;
+            }
+
+            .tasks-table {
+                font-size: 12px;
+            }
+
+            .tasks-table th,
+            .tasks-table td {
+                padding: 10px 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="main-title">Мой путь к первой продаже ИИ-бота за 30 дней</h1>
+            <p class="motivation">Вы на пути к своему первому успеху 🚀</p>
+        </div>
+
+        <div class="progress-overview">
+            <div class="progress-stats">
+                <div class="stat-item">
+                    <div class="stat-value" id="completedDays">0</div>
+                    <div class="stat-label">Дней выполнено</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value" id="remainingDays">30</div>
+                    <div class="stat-label">Дней осталось</div>
+                </div>
+            </div>
+            <div class="overall-progress">
+                <div class="progress-bar-container">
+                    <div class="progress-bar" id="overallProgressBar" style="width: 0%;">
+                        <span class="progress-text" id="overallProgressText">0%</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Week 1 -->
+        <div class="week-section">
+            <div class="week-header">
+                <span class="week-number">1️⃣</span>
+                <span class="week-title">Неделя 1 — Понимаю механику ботов и GPT</span>
+                <span class="week-progress" data-week="1">0/7</span>
+            </div>
+            <table class="tasks-table">
+                <thead>
+                    <tr>
+                        <th>День</th>
+                        <th>Задача</th>
+                        <th>Отметка</th>
+                        <th>Прогресс</th>
+                        <th>Заметки</th>
+                    </tr>
+                </thead>
+                <tbody id="week1Tasks">
+                    <tr data-day="1">
+                        <td class="day-cell">День 1</td>
+                        <td class="task-cell">Изучу основы Telegram Bot API</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="1"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="2">
+                        <td class="day-cell">День 2</td>
+                        <td class="task-cell">Разберусь в GPT-ассистентах и их возможностях</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="2"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="3">
+                        <td class="day-cell">День 3</td>
+                        <td class="task-cell">Выберу инструменты (python-telegram-bot, OpenAI API)</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="3"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="4">
+                        <td class="day-cell">День 4</td>
+                        <td class="task-cell">Настрою окружение разработки</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="4"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="5">
+                        <td class="day-cell">День 5</td>
+                        <td class="task-cell">Создам первый простой бот на Python</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="5"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="6">
+                        <td class="day-cell">День 6</td>
+                        <td class="task-cell">Подключу OpenAI API к боту</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="6"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="7">
+                        <td class="day-cell">День 7</td>
+                        <td class="task-cell">Тестирую базовый функционал</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="7"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Week 2 -->
+        <div class="week-section">
+            <div class="week-header">
+                <span class="week-number">2️⃣</span>
+                <span class="week-title">Неделя 2 — Создаю работающего бота</span>
+                <span class="week-progress" data-week="2">0/7</span>
+            </div>
+            <table class="tasks-table">
+                <thead>
+                    <tr>
+                        <th>День</th>
+                        <th>Задача</th>
+                        <th>Отметка</th>
+                        <th>Прогресс</th>
+                        <th>Заметки</th>
+                    </tr>
+                </thead>
+                <tbody id="week2Tasks">
+                    <tr data-day="8">
+                        <td class="day-cell">День 8</td>
+                        <td class="task-cell">Добавлю обработку разных типов сообщений</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="8"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="9">
+                        <td class="day-cell">День 9</td>
+                        <td class="task-cell">Реализую контекст диалога (memory)</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="9"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="10">
+                        <td class="day-cell">День 10</td>
+                        <td class="task-cell">Настрою персонализацию ответов</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="10"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="11">
+                        <td class="day-cell">День 11</td>
+                        <td class="task-cell">Добавлю обработку ошибок и валидацию</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="11"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="12">
+                        <td class="day-cell">День 12</td>
+                        <td class="task-cell">Оптимизирую скорость и стоимость запросов</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="12"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="13">
+                        <td class="day-cell">День 13</td>
+                        <td class="task-cell">Протестирую с друзьями (бета)</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="13"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="14">
+                        <td class="day-cell">День 14</td>
+                        <td class="task-cell">Исправлю баги на основе отзывов</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="14"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Week 3 -->
+        <div class="week-section">
+            <div class="week-header">
+                <span class="week-number">3️⃣</span>
+                <span class="week-title">Неделя 3 — Упаковываю и демонстрирую</span>
+                <span class="week-progress" data-week="3">0/7</span>
+            </div>
+            <table class="tasks-table">
+                <thead>
+                    <tr>
+                        <th>День</th>
+                        <th>Задача</th>
+                        <th>Отметка</th>
+                        <th>Прогресс</th>
+                        <th>Заметки</th>
+                    </tr>
+                </thead>
+                <tbody id="week3Tasks">
+                    <tr data-day="15">
+                        <td class="day-cell">День 15</td>
+                        <td class="task-cell">Создам красивое описание бота</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="15"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="16">
+                        <td class="day-cell">День 16</td>
+                        <td class="task-cell">Подготовлю видео-демонстрацию</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="16"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="17">
+                        <td class="day-cell">День 17</td>
+                        <td class="task-cell">Создам лендинг или посадочную страницу</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="17"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="18">
+                        <td class="day-cell">День 18</td>
+                        <td class="task-cell">Подготовлю примеры использования</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="18"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="19">
+                        <td class="day-cell">День 19</td>
+                        <td class="task-cell">Создам инструкцию для пользователей</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="19"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="20">
+                        <td class="day-cell">День 20</td>
+                        <td class="task-cell">Подготовлю ценовую стратегию</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="20"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="21">
+                        <td class="day-cell">День 21</td>
+                        <td class="task-cell">Создам портфолио проекта</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="21"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Week 4 -->
+        <div class="week-section">
+            <div class="week-header">
+                <span class="week-number">4️⃣</span>
+                <span class="week-title">Неделя 4 — Продаю и получаю отзыв</span>
+                <span class="week-progress" data-week="4">0/9</span>
+            </div>
+            <table class="tasks-table">
+                <thead>
+                    <tr>
+                        <th>День</th>
+                        <th>Задача</th>
+                        <th>Отметка</th>
+                        <th>Прогресс</th>
+                        <th>Заметки</th>
+                    </tr>
+                </thead>
+                <tbody id="week4Tasks">
+                    <tr data-day="22">
+                        <td class="day-cell">День 22</td>
+                        <td class="task-cell">Запустю первый маркетинг (соцсети)</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="22"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="23">
+                        <td class="day-cell">День 23</td>
+                        <td class="task-cell">Свяжусь с потенциальными клиентами</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="23"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="24">
+                        <td class="day-cell">День 24</td>
+                        <td class="task-cell">Провожу питч первому клиенту</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="24"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="25">
+                        <td class="day-cell">День 25</td>
+                        <td class="task-cell">Обсуждаю детали и цену</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="25"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="26">
+                        <td class="day-cell">День 26</td>
+                        <td class="task-cell">Оформляю сделку</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="26"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="27">
+                        <td class="day-cell">День 27</td>
+                        <td class="task-cell">Внедрю бота для клиента</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="27"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="28">
+                        <td class="day-cell">День 28</td>
+                        <td class="task-cell">Получу обратную связь</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="28"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="29">
+                        <td class="day-cell">День 29</td>
+                        <td class="task-cell">Внесу улучшения на основе отзыва</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="29"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                    <tr data-day="30">
+                        <td class="day-cell">День 30</td>
+                        <td class="task-cell">Документирую успех, планирую следующие боты</td>
+                        <td class="checkbox-cell"><input type="checkbox" class="custom-checkbox" data-day="30"></td>
+                        <td class="progress-cell">⬜</td>
+                        <td class="notes-cell"><textarea placeholder="Мои заметки..."></textarea></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Summary Section -->
+        <div class="summary-section">
+            <div class="summary-block">
+                <div class="summary-title">Итог месяца: мой первый бот продан 💫</div>
+                <textarea class="summary-textarea" id="monthSummary" placeholder="Опишите свой успех, что получилось, какие результаты вы достигли..."></textarea>
+            </div>
+            <div class="summary-block">
+                <div class="summary-title">Что я поняла о себе</div>
+                <textarea class="summary-textarea" id="selfReflection" placeholder="Ваши личные выводы, открытия о себе, что нового вы узнали о своих способностях..."></textarea>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>✨ Каждый шаг приближает вас к цели. Продолжайте двигаться вперед! ✨</p>
+        </div>
+    </div>
+
+    <script>
+        // State management in memory (NOT using localStorage)
+        const state = {
+            completedDays: new Set(),
+            notes: {},
+            monthSummary: '',
+            selfReflection: ''
+        };
+
+        // Initialize the app
+        function init() {
+            setupCheckboxListeners();
+            setupNotesListeners();
+            setupSummaryListeners();
+            updateAllProgress();
+        }
+
+        // Setup checkbox listeners
+        function setupCheckboxListeners() {
+            const checkboxes = document.querySelectorAll('.custom-checkbox');
+            checkboxes.forEach(checkbox => {
+                checkbox.addEventListener('change', function() {
+                    const day = this.getAttribute('data-day');
+                    const row = this.closest('tr');
+                    
+                    if (this.checked) {
+                        state.completedDays.add(day);
+                        row.classList.add('task-completed');
+                        row.querySelector('.progress-cell').textContent = '✅';
+                    } else {
+                        state.completedDays.delete(day);
+                        row.classList.remove('task-completed');
+                        row.querySelector('.progress-cell').textContent = '⬜';
+                    }
+                    
+                    updateAllProgress();
+                });
+            });
+        }
+
+        // Setup notes listeners
+        function setupNotesListeners() {
+            const textareas = document.querySelectorAll('.notes-cell textarea');
+            textareas.forEach(textarea => {
+                const row = textarea.closest('tr');
+                const day = row.getAttribute('data-day');
+                
+                textarea.addEventListener('input', function() {
+                    state.notes[day] = this.value;
+                });
+            });
+        }
+
+        // Setup summary listeners
+        function setupSummaryListeners() {
+            const monthSummary = document.getElementById('monthSummary');
+            const selfReflection = document.getElementById('selfReflection');
+            
+            monthSummary.addEventListener('input', function() {
+                state.monthSummary = this.value;
+            });
+            
+            selfReflection.addEventListener('input', function() {
+                state.selfReflection = this.value;
+            });
+        }
+
+        // Update all progress indicators
+        function updateAllProgress() {
+            const totalDays = 30;
+            const completed = state.completedDays.size;
+            const remaining = totalDays - completed;
+            const percentage = Math.round((completed / totalDays) * 100);
+            
+            // Update overall stats
+            document.getElementById('completedDays').textContent = completed;
+            document.getElementById('remainingDays').textContent = remaining;
+            
+            // Update progress bar
+            const progressBar = document.getElementById('overallProgressBar');
+            const progressText = document.getElementById('overallProgressText');
+            progressBar.style.width = percentage + '%';
+            progressText.textContent = percentage + '%';
+            
+            // Update week progress
+            updateWeekProgress(1, 1, 7);
+            updateWeekProgress(2, 8, 14);
+            updateWeekProgress(3, 15, 21);
+            updateWeekProgress(4, 22, 30);
+        }
+
+        // Update individual week progress
+        function updateWeekProgress(weekNumber, startDay, endDay) {
+            let completed = 0;
+            const total = endDay - startDay + 1;
+            
+            for (let day = startDay; day <= endDay; day++) {
+                if (state.completedDays.has(String(day))) {
+                    completed++;
+                }
+            }
+            
+            const weekProgressElement = document.querySelector(`[data-week="${weekNumber}"]`);
+            if (weekProgressElement) {
+                weekProgressElement.textContent = `${completed}/${total}`;
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
